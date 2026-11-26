@@ -1,0 +1,389 @@
+.TH LINUX_SETUP 7 "2026-11-26" "linux_setup" "Manuale progetto personale"
+.SH NOME
+linux_setup \- mappa logica e struttura del setup personale Linux
+
+.SH SINOSSI
+.B man linux_setup
+
+.br
+.B linux-setup-map
+
+.SH DESCRIZIONE
+.B linux_setup
+è un repository personale per automatizzare il provisioning di una workstation Linux Debian/Ubuntu-based.
+
+Il progetto installa e configura pacchetti di sistema, strumenti di sviluppo, Neovim/LazyVim, Spotify, Spicetify, ibernazione, software desktop e manutenzione APT giornaliera.
+
+Questa pagina manuale spiega dove si trovano i file principali e dove intervenire quando si vuole modificare qualcosa.
+
+.SH REGOLA PRINCIPALE
+La repository è la sorgente principale.
+
+Se vuoi fare una modifica permanente, modifica quasi sempre i file dentro:
+
+.nf
+~/linux_setup
+.fi
+
+Le cartelle come:
+
+.nf
+~/.local/bin
+~/.config
+/usr/local/sbin
+/usr/lib/systemd/system-sleep
+.fi
+
+contengono copie operative installate dagli script.
+
+Quindi:
+
+.nf
+modifica permanente  -> modifica nella repo
+modifica temporanea  -> modifica nella copia installata
+modifica definitiva  -> repo + riesecuzione dello script installatore
+.fi
+
+.SH STRUTTURA
+La struttura logica principale è:
+
+.nf
+linux_setup/
+├── grub
+├── LICENSE
+├── README.md
+├── project_structure
+├── docs/
+│   ├── linux_setup.7
+│   └── linux-setup-map.txt
+└── scripts/
+    ├── bin/
+    ├── config/
+    ├── setup/
+    ├── system/
+    ├── deb-install
+    └── monitoring.sh
+.fi
+
+.SH FLUSSO SETUP
+Il setup completo parte da:
+
+.nf
+scripts/setup/setup-1.sh
+.fi
+
+e continua automaticamente:
+
+.nf
+setup-1.sh -> setup-2.sh -> setup-3.sh -> setup-4.sh -> setup-5.sh
+.fi
+
+.SH SCRIPT PRINCIPALI
+
+.TP
+.B scripts/setup/setup-1.sh
+Entry point principale.
+
+Configura prerequisiti, tastiera, Git, restore backup personale, GRUB, directory personali e configurazione Bash.
+
+.TP
+.B scripts/setup/setup-2.sh
+Aggiorna il sistema con APT e avvia l'installazione dei pacchetti base.
+
+.TP
+.B scripts/setup/setup-packages.sh
+Legge:
+
+.nf
+scripts/setup/packages.yaml
+.fi
+
+e installa pacchetti APT, repository esterni, pacchetti npm e gruppi utente.
+
+.TP
+.B scripts/setup/setup-3.sh
+Installa Neovim e richiama i pacchetti necessari a LazyVim.
+
+.TP
+.B scripts/setup/setup-4.sh
+Installa LazyVim, configura la directory Neovim utente e installa Meslo Nerd Font.
+
+.TP
+.B scripts/setup/setup-5.sh
+Installa Spotify, Spicetify, history/sidebar, ibernazione, software extra e manutenzione APT.
+
+.SH DOVE MODIFICARE
+
+.TP
+.B Pacchetti
+Modifica:
+
+.nf
+~/linux_setup/scripts/setup/packages.yaml
+.fi
+
+Poi esegui:
+
+.nf
+cd ~/linux_setup/scripts/setup
+sudo bash ./setup-packages.sh
+.fi
+
+.TP
+.B Script utente
+Sorgenti:
+
+.nf
+~/linux_setup/scripts/bin
+.fi
+
+Destinazione installata:
+
+.nf
+~/.local/bin
+.fi
+
+Per rendere persistenti le modifiche, modifica la repo e poi riesegui:
+
+.nf
+cd ~/linux_setup/scripts/setup
+bash ./setup-maintenance.sh
+.fi
+
+.TP
+.B Configurazioni utente
+Sorgenti:
+
+.nf
+~/linux_setup/scripts/config
+.fi
+
+Destinazioni:
+
+.nf
+~/.config/autostart
+~/.config/systemd/user
+.fi
+
+Chi le installa:
+
+.nf
+scripts/setup/setup-maintenance.sh
+.fi
+
+.TP
+.B Script di sistema
+Sorgenti:
+
+.nf
+~/linux_setup/scripts/system
+.fi
+
+Destinazioni:
+
+.nf
+/usr/local/sbin
+/usr/lib/systemd/system-sleep
+.fi
+
+Chi li installa:
+
+.nf
+scripts/setup/setup-maintenance.sh
+.fi
+
+.TP
+.B GRUB
+Sorgente:
+
+.nf
+~/linux_setup/grub
+.fi
+
+Destinazione:
+
+.nf
+/etc/default/grub
+.fi
+
+Applicazione manuale:
+
+.nf
+sudo cp ~/linux_setup/grub /etc/default/grub
+sudo update-grub
+.fi
+
+.TP
+.B Bash
+La configurazione Bash non vive principalmente in linux_setup.
+
+Viene clonata da:
+
+.nf
+https://github.com/aale01/BASH_config.git
+.fi
+
+Destinazione:
+
+.nf
+~/.bashrc.d
+.fi
+
+Per modifiche permanenti alla shell, modifica il repository BASH_config.
+
+.TP
+.B Neovim / LazyVim
+Neovim viene installato in:
+
+.nf
+/opt/nvim-linux-x86_64
+.fi
+
+La configurazione utente è in:
+
+.nf
+~/.config/nvim
+.fi
+
+La configurazione personale viene presa da:
+
+.nf
+git@github.com:aale01/LazyVim_config.git
+.fi
+
+Per modifiche permanenti a LazyVim, modifica il repository LazyVim_config.
+
+.TP
+.B Ibernazione
+Script:
+
+.nf
+~/linux_setup/scripts/setup/setup-hibernation.sh
+.fi
+
+Può modificare:
+
+.nf
+/etc/initramfs-tools/conf.d/resume
+/etc/default/grub
+/etc/polkit-1/rules.d/90-enable-hibernate.rules
+/etc/systemd/sleep.conf.d/disable-hybrid.conf
+.fi
+
+.TP
+.B Software extra
+Script:
+
+.nf
+~/linux_setup/scripts/setup/setup-softwares.sh
+.fi
+
+Modificalo per aggiungere o togliere software desktop aggiuntivi.
+
+.TP
+.B Manutenzione APT
+Script installatore:
+
+.nf
+~/linux_setup/scripts/setup/setup-maintenance.sh
+.fi
+
+Sorgenti coinvolte:
+
+.nf
+scripts/bin/apt-daily-update.sh
+scripts/bin/clean-cache.sh
+scripts/config/autostart/apt-daily-update.desktop
+scripts/config/systemd/user/apt-daily-update-resume.service
+scripts/system/apt-update-resume-hook
+scripts/system/apt-update-upgrade
+.fi
+
+Destinazioni:
+
+.nf
+~/.local/bin
+~/.config/autostart
+~/.config/systemd/user
+/usr/local/sbin
+/usr/lib/systemd/system-sleep
+.fi
+
+.SH COMANDI UTILI
+
+.TP
+Visualizzare la guida completa:
+.nf
+linux-setup-map
+.fi
+
+.TP
+Visualizzare questa pagina man:
+.nf
+man linux_setup
+.fi
+
+.TP
+Vedere lo stato della repo:
+.nf
+cd ~/linux_setup
+git status
+.fi
+
+.TP
+Cercare dove viene usato un file:
+.nf
+grep -R "nome-file" ~/linux_setup
+.fi
+
+.TP
+Cercare installazioni verso ~/.local/bin:
+.nf
+grep -R ".local/bin" ~/linux_setup/scripts
+.fi
+
+.TP
+Cercare modifiche GRUB:
+.nf
+grep -R "update-grub\\|/etc/default/grub" ~/linux_setup/scripts
+.fi
+
+.SH FILE
+.TP
+.B ~/linux_setup
+Repository sorgente principale.
+
+.TP
+.B ~/linux_setup/docs/linux_setup.7
+Sorgente di questa pagina man.
+
+.TP
+.B ~/linux_setup/docs/linux-setup-map.txt
+Guida lunga consultabile con linux-setup-map.
+
+.TP
+.B /usr/local/share/man/man7/linux_setup.7
+Pagina man installata.
+
+.TP
+.B /usr/local/share/linux_setup/linux-setup-map.txt
+Guida testuale installata.
+
+.TP
+.B /usr/local/bin/linux-setup-map
+Comando globale per aprire la guida.
+
+.SH NOTE
+Le directory di destinazione sono output del setup.
+
+Se modifichi direttamente una destinazione, la modifica potrebbe essere sovrascritta alla prossima esecuzione dello script relativo.
+
+Per modifiche persistenti, modifica la repo e reinstalla/applica lo script interessato.
+
+.SH VEDI ANCHE
+.BR bash (1),
+.BR apt (8),
+.BR systemd (1),
+.BR systemctl (1),
+.BR update-grub (8),
+.BR update-initramfs (8)

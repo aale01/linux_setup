@@ -1,0 +1,675 @@
+LINUX_SETUP - MAPPA LOGICA DEL PROGETTO
+=======================================
+
+Questo file spiega dove si trovano le cose, cosa modifica cosa,
+e dove devi intervenire se vuoi cambiare uno script o una configurazione.
+
+COMANDO RAPIDO
+--------------
+
+Se installato, puoi aprire questa guida da qualunque directory con:
+
+    linux-setup-map
+
+oppure, se installi anche la pagina man:
+
+    man linux_setup
+
+
+STRUTTURA GENERALE
+------------------
+
+linux_setup/
+├── grub
+├── LICENSE
+├── README.md
+├── project_structure
+├── docs/
+│   └── linux-setup-map.txt
+└── scripts/
+    ├── bin/
+    ├── config/
+    ├── setup/
+    ├── system/
+    ├── deb-install
+    └── monitoring.sh
+
+
+REGOLA PRINCIPALE
+-----------------
+
+La repository è la sorgente principale.
+
+Se vuoi modificare in modo permanente uno script o una configurazione,
+modifica quasi sempre il file dentro la repo:
+
+    ~/linux_setup/
+
+e poi riesegui lo script di installazione relativo.
+
+Le copie installate in ~/.local/bin, ~/.config, /usr/local/sbin,
+o /usr/lib/systemd/system-sleep sono copie operative.
+
+Quindi:
+
+    modifica permanente  -> nella repo
+    modifica temporanea  -> nella copia installata
+    modifica definitiva  -> repo + reinstallazione
+
+
+DOVE MODIFICARE COSA
+--------------------
+
+1. Script del setup completo
+   Percorso sorgente:
+
+       scripts/setup/
+
+   Esempi:
+
+       scripts/setup/setup-1.sh
+       scripts/setup/setup-2.sh
+       scripts/setup/setup-3.sh
+       scripts/setup/setup-4.sh
+       scripts/setup/setup-5.sh
+
+   Se vuoi cambiare il flusso principale del setup, modifica questi file
+   nella repo.
+
+   Il setup completo parte da:
+
+       scripts/setup/setup-1.sh
+
+   Flusso:
+
+       setup-1.sh
+           -> setup-2.sh
+               -> setup-3.sh
+                   -> setup-4.sh
+                       -> setup-5.sh
+
+
+2. Lista pacchetti APT / npm / gruppi utente
+   Percorso sorgente:
+
+       scripts/setup/packages.yaml
+
+   Modifica questo file se vuoi aggiungere o togliere pacchetti.
+
+   Esempi:
+
+       apt.base_system
+       apt.development
+       apt.python
+       apt.shell_terminal
+       apt.editors_git
+       apt.cli_modern
+       apt.network_security
+       apt.monitoring
+       apt.virtualization
+       apt.multimedia
+       apt.desktop
+       external
+       npm
+       groups
+
+   Script che lo usa:
+
+       scripts/setup/setup-packages.sh
+
+   Per reinstallare/applicare i pacchetti:
+
+       cd ~/linux_setup/scripts/setup
+       sudo bash ./setup-packages.sh
+
+
+3. Script utente installati in ~/.local/bin
+   Sorgenti nella repo:
+
+       scripts/bin/apt-daily-update.sh
+       scripts/bin/clean-cache.sh
+
+   Destinazione operativa probabile:
+
+       ~/.local/bin/apt-daily-update.sh
+       ~/.local/bin/clean-cache.sh
+
+   Chi li installa:
+
+       scripts/setup/setup-maintenance.sh
+
+   Se vuoi modificarli in modo permanente:
+
+       modifica scripts/bin/...
+       poi riesegui scripts/setup/setup-maintenance.sh
+
+   Non modificare direttamente ~/.local/bin se vuoi mantenere la modifica
+   dentro Git.
+
+
+4. Configurazioni autostart utente
+   Sorgente nella repo:
+
+       scripts/config/autostart/apt-daily-update.desktop
+
+   Destinazione operativa:
+
+       ~/.config/autostart/apt-daily-update.desktop
+
+   Chi la installa:
+
+       scripts/setup/setup-maintenance.sh
+
+   Se vuoi cambiare l'avvio automatico:
+
+       modifica scripts/config/autostart/apt-daily-update.desktop
+       poi riesegui setup-maintenance.sh
+
+
+5. Servizi systemd utente
+   Sorgente nella repo:
+
+       scripts/config/systemd/user/apt-daily-update-resume.service
+
+   Destinazione operativa:
+
+       ~/.config/systemd/user/apt-daily-update-resume.service
+
+   Chi lo installa:
+
+       scripts/setup/setup-maintenance.sh
+
+   Dopo modifiche potresti dover eseguire:
+
+       systemctl --user daemon-reload
+
+
+6. Script amministrativi di sistema
+   Sorgenti nella repo:
+
+       scripts/system/apt-update-resume-hook
+       scripts/system/apt-update-upgrade
+
+   Destinazioni operative:
+
+       /usr/lib/systemd/system-sleep/apt-update-resume-hook
+       /usr/local/sbin/apt-update-upgrade
+
+   Chi li installa:
+
+       scripts/setup/setup-maintenance.sh
+
+   Se vuoi cambiarli:
+
+       modifica scripts/system/...
+       poi riesegui setup-maintenance.sh
+
+
+7. GRUB
+   Sorgente nella repo:
+
+       grub
+
+   Destinazione operativa:
+
+       /etc/default/grub
+
+   Chi lo installa:
+
+       scripts/setup/setup-1.sh
+
+   Cosa succede:
+
+       - viene fatto backup del vecchio /etc/default/grub
+       - viene copiato il file grub della repo
+       - viene eseguito update-grub
+
+   Se vuoi cambiare la configurazione GRUB permanente:
+
+       modifica ~/linux_setup/grub
+       poi riesegui la parte relativa oppure applica manualmente:
+
+       sudo cp ~/linux_setup/grub /etc/default/grub
+       sudo update-grub
+
+
+8. Neovim e LazyVim
+   Script coinvolti:
+
+       scripts/setup/setup-3.sh
+       scripts/setup/setup-4.sh
+       scripts/setup/setup-lazyvim-package.sh
+
+   Neovim viene installato in:
+
+       /opt/nvim-linux-x86_64
+
+   Configurazione Neovim utente:
+
+       ~/.config/nvim
+
+   Vecchie configurazioni vengono rinominate come:
+
+       ~/.config/nvim.bak_TIMESTAMP
+       ~/.local/share/nvim.bak_TIMESTAMP
+       ~/.local/state/nvim.bak_TIMESTAMP
+       ~/.cache/nvim.bak_TIMESTAMP
+
+   La configurazione Lua viene presa dal repository personale:
+
+       git@github.com:aale01/LazyVim_config.git
+
+   Regola importante:
+
+       se vuoi cambiare la configurazione LazyVim, probabilmente devi
+       modificare il repository LazyVim_config, non linux_setup.
+
+
+9. Bash configuration
+   Script coinvolto:
+
+       scripts/setup/setup-1.sh
+
+   Repository clonato:
+
+       https://github.com/aale01/BASH_config.git
+
+   Destinazione:
+
+       ~/.bashrc.d
+
+   Riga aggiunta in ~/.bashrc:
+
+       source ~/.bashrc.d/.bashrc
+
+   Regola importante:
+
+       se vuoi cambiare alias, funzioni o configurazione Bash permanente,
+       probabilmente devi modificare il repository BASH_config,
+       non linux_setup.
+
+
+10. Backup personale
+    Script coinvolto:
+
+        scripts/setup/setup-1.sh
+
+    Repository privato:
+
+        git@github.com:aale01/linux_backup.git
+
+    Destinazione clone:
+
+        ~/linux_backup
+
+    Backup pre-setup:
+
+        ~/.pre-setup-backup
+
+    Il restore viene fatto solo se il repository privato è accessibile.
+
+
+11. Spotify
+    Script:
+
+        scripts/setup/setup-spotify.sh
+
+    Chiamato da:
+
+        scripts/setup/setup-5.sh
+
+    Per modificare la logica di installazione Spotify:
+
+        modifica scripts/setup/setup-spotify.sh
+
+
+12. Spicetify
+    Script:
+
+        scripts/setup/setup-spicetify.sh
+        scripts/setup/setup-history-in-sidebar.sh
+        scripts/setup/uninstall-spiceticy.sh
+
+    Chiamati da:
+
+        scripts/setup/setup-5.sh
+
+    Nota:
+
+        setup-spicetify.sh può scaricare ed eseguire installer esterni.
+        Controllarlo sempre prima di usarlo in ambienti critici.
+
+
+13. Ibernazione
+    Script:
+
+        scripts/setup/setup-hibernation.sh
+
+    Chiamato da:
+
+        scripts/setup/setup-5.sh
+
+    File di sistema che può modificare:
+
+        /etc/initramfs-tools/conf.d/resume
+        /etc/default/grub
+        /etc/polkit-1/rules.d/90-enable-hibernate.rules
+        /etc/systemd/sleep.conf.d/disable-hybrid.conf
+
+    Comandi di sistema coinvolti:
+
+        update-grub
+        update-initramfs -u
+
+    Se vuoi cambiare la logica di ibernazione:
+
+        modifica scripts/setup/setup-hibernation.sh
+
+
+14. Software desktop aggiuntivi
+    Script:
+
+        scripts/setup/setup-softwares.sh
+
+    Chiamato da:
+
+        scripts/setup/setup-5.sh
+
+    Può installare software in:
+
+        /opt
+        /usr/local/bin
+
+    Se vuoi aggiungere/togliere software desktop:
+
+        modifica scripts/setup/setup-softwares.sh
+
+
+15. Manutenzione APT giornaliera
+    Script principale:
+
+        scripts/setup/setup-maintenance.sh
+
+    Sorgenti coinvolte:
+
+        scripts/bin/apt-daily-update.sh
+        scripts/bin/clean-cache.sh
+        scripts/config/autostart/apt-daily-update.desktop
+        scripts/config/systemd/user/apt-daily-update-resume.service
+        scripts/system/apt-update-resume-hook
+        scripts/system/apt-update-upgrade
+
+    Destinazioni operative:
+
+        ~/.local/bin/
+        ~/.config/autostart/
+        ~/.config/systemd/user/
+        /usr/local/sbin/
+        /usr/lib/systemd/system-sleep/
+
+    Se vuoi cambiare manutenzione, update automatici o hook resume:
+
+        modifica i file sorgente nella repo
+        poi riesegui scripts/setup/setup-maintenance.sh
+
+
+MAPPA "COSA MODIFICA COSA"
+--------------------------
+
+setup-1.sh
+    modifica/configura:
+        ~/.bashrc
+        ~/.bashrc.d
+        ~/.config
+        ~/scripts
+        ~/Desktop/42
+        /etc/default/grub
+
+    usa:
+        grub
+        repository linux_backup
+        repository BASH_config
+
+setup-2.sh
+    modifica/configura:
+        pacchetti di sistema tramite apt
+
+    usa:
+        setup-packages.sh
+
+setup-packages.sh
+    modifica/configura:
+        pacchetti APT
+        repository esterni
+        pacchetti npm
+        gruppi utente
+        log in /var/log
+
+    usa:
+        packages.yaml
+
+setup-3.sh
+    modifica/configura:
+        /opt/nvim-linux-x86_64
+
+    usa:
+        setup-lazyvim-package.sh
+
+setup-4.sh
+    modifica/configura:
+        ~/.config/nvim
+        ~/.local/share/nvim
+        ~/.local/state/nvim
+        ~/.cache/nvim
+        ~/.local/share/fonts
+
+    usa:
+        LazyVim starter
+        LazyVim_config
+        Meslo Nerd Font
+
+setup-5.sh
+    modifica/configura:
+        Spotify
+        Spicetify
+        ibernazione
+        software extra
+        manutenzione APT
+
+    usa:
+        setup-spotify.sh
+        setup-spicetify.sh
+        setup-history-in-sidebar.sh
+        setup-hibernation.sh
+        setup-softwares.sh
+        setup-maintenance.sh
+
+
+REGOLE PRATICHE
+---------------
+
+Caso 1:
+    Voglio cambiare pacchetti installati.
+
+Fai:
+    modifica scripts/setup/packages.yaml
+    riesegui setup-packages.sh
+
+
+Caso 2:
+    Voglio cambiare uno script che viene copiato in ~/.local/bin.
+
+Fai:
+    modifica scripts/bin/NOME_SCRIPT
+    riesegui setup-maintenance.sh
+
+
+Caso 3:
+    Voglio cambiare un hook systemd sleep.
+
+Fai:
+    modifica scripts/system/apt-update-resume-hook
+    riesegui setup-maintenance.sh
+
+
+Caso 4:
+    Voglio cambiare autostart.
+
+Fai:
+    modifica scripts/config/autostart/apt-daily-update.desktop
+    riesegui setup-maintenance.sh
+
+
+Caso 5:
+    Voglio cambiare GRUB.
+
+Fai:
+    modifica grub
+    poi applica con cp + update-grub oppure riesegui la parte di setup-1.sh
+
+
+Caso 6:
+    Voglio cambiare configurazione Bash.
+
+Fai:
+    modifica il repository BASH_config
+
+
+Caso 7:
+    Voglio cambiare configurazione Neovim/LazyVim.
+
+Fai:
+    modifica il repository LazyVim_config
+
+
+Caso 8:
+    Voglio cambiare software desktop installati.
+
+Fai:
+    modifica scripts/setup/setup-softwares.sh
+
+
+Caso 9:
+    Voglio cambiare ibernazione.
+
+Fai:
+    modifica scripts/setup/setup-hibernation.sh
+
+
+Caso 10:
+    Voglio cambiare il flusso completo.
+
+Fai:
+    modifica setup-1.sh, setup-2.sh, setup-3.sh, setup-4.sh o setup-5.sh
+
+
+COMANDI UTILI
+-------------
+
+Vedere tree della repo:
+
+    tree ~/linux_setup -L 4
+
+Entrare nella cartella setup:
+
+    cd ~/linux_setup/scripts/setup
+
+Eseguire setup completo:
+
+    ./setup-1.sh
+
+Installare solo pacchetti:
+
+    sudo bash ./setup-packages.sh
+
+Reinstallare manutenzione APT:
+
+    bash ./setup-maintenance.sh
+
+Controllare stato Git:
+
+    cd ~/linux_setup
+    git status
+
+Cercare dove viene usato un file:
+
+    grep -R "nome-file" ~/linux_setup
+
+Cercare dove viene installato qualcosa:
+
+    grep -R "install " ~/linux_setup/scripts
+
+Cercare copie verso ~/.local/bin:
+
+    grep -R ".local/bin" ~/linux_setup/scripts
+
+Cercare copie verso /usr/local/sbin:
+
+    grep -R "/usr/local/sbin" ~/linux_setup/scripts
+
+Cercare modifiche a GRUB:
+
+    grep -R "update-grub\|/etc/default/grub" ~/linux_setup/scripts
+
+
+DESTINAZIONI IMPORTANTI
+-----------------------
+
+Repo sorgente:
+
+    ~/linux_setup
+
+Script setup:
+
+    ~/linux_setup/scripts/setup
+
+Script utente sorgenti:
+
+    ~/linux_setup/scripts/bin
+
+Config utente sorgenti:
+
+    ~/linux_setup/scripts/config
+
+Script sistema sorgenti:
+
+    ~/linux_setup/scripts/system
+
+Script utente installati:
+
+    ~/.local/bin
+
+Autostart installato:
+
+    ~/.config/autostart
+
+Systemd utente installato:
+
+    ~/.config/systemd/user
+
+Script admin installati:
+
+    /usr/local/sbin
+
+Hook systemd sleep installato:
+
+    /usr/lib/systemd/system-sleep
+
+GRUB operativo:
+
+    /etc/default/grub
+
+Backup pre-setup:
+
+    ~/.pre-setup-backup
+
+
+NOTA FINALE
+-----------
+
+Per modifiche persistenti usa sempre la repo come fonte principale.
+
+Le cartelle di destinazione sono output del setup.
+
+Se modifichi direttamente una destinazione, rischi che la modifica venga
+sovrascritta alla prossima esecuzione dello script relativo.
